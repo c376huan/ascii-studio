@@ -136,6 +136,26 @@
     }
   });
 
+  $("#file-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#file-btn");
+    btn.disabled = true;
+    try {
+      const job = await api("/api/import", { path: $("#file-path").value });
+      status("Importing…");
+      const j = await trackJob(job, $("#dl-job"), async (done) => {
+        await refresh();
+        $("#file-path").value = "";
+        openSource(done.result.source, true);
+      });
+      status(j.status === "error" ? "Import failed" : "");
+    } catch (err) {
+      toast(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   // ---------------------------------------------------------------- sources
   let sources = [];
   function fillSources(list) {
@@ -664,7 +684,7 @@
     if (last && s.sources.some((x) => x.name === last)) openSource(last, false);
     const running = s.jobs.filter((j) => j.status === "running");
     const r = running.find((j) => j.kind === "render");
-    const d = running.find((j) => j.kind === "download");
+    const d = running.find((j) => j.kind === "download" || j.kind === "import");
     if (r) { $("#editor").hidden = !S.source; runRender(r); }
     if (d) trackJob(d, $("#dl-job"), async (done) => { await refresh(); openSource(done.result.source, true); });
   })();

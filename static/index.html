@@ -29,6 +29,14 @@
           <span class="muted">Trim precisely in the next step. This just saves download time.</span>
         </div>
       </details>
+      <div class="or"><span>or use a video file on this Mac</span></div>
+      <form id="file-form" class="dl-row" autocomplete="off">
+        <input id="file-path" placeholder="/Users/you/Movies/clip.mp4" required aria-label="Path to a video file"
+               spellcheck="false">
+        <button class="btn primary" type="submit" id="file-btn">Open file</button>
+      </form>
+      <p class="note">Tip: in Finder, select the file, hold <kbd>⌥ Option</kbd> and choose “Copy … as Pathname”, then paste.
+        The file is copied in, so your original is never changed or deleted.</p>
       <div class="job" id="dl-job" hidden>
         <div class="job-head"><span class="job-stage"></span><button class="link" data-cancel>Cancel</button></div>
         <div class="bar"><i></i></div>

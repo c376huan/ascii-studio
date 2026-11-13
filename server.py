@@ -11,6 +11,8 @@ ASCII video.
   4. render                      (engine/asciify.py -> engine/ascii_video.py)
 
 It only listens on 127.0.0.1, so nothing outside this Mac can reach it.
+A local .mp4/.m4v/.mov can be used instead of a link: it is copied into
+data/downloads/ first, so your original file is never changed or deleted.
 Downloads land in data/downloads/ and, by default, are deleted once a render
 succeeds, so only the ASCII video is kept. Renders go to data/renders/.
 Optional: point config.json's "website" at a site folder (one with index.html and
@@ -327,6 +329,49 @@ def do_download(job: Job, url: str, start: float | None, end: float | None):
     job.result = dict(source=dst.name)
 
 
+VIDEO_EXTS = {".mp4", ".m4v", ".mov"}
+
+
+def clean_local_path(raw: str) -> Path:
+    """Accept what Finder's "Copy as Pathname" or a Terminal drag gives you."""
+    s = str(raw or "").strip()
+    if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
+        s = s[1:-1]
+    if s.startswith("file://"):
+        s = unquote(urlparse(s).path)
+    s = re.sub(r"\\(.)", r"\1", s)  # "My\ Video.mp4" -> "My Video.mp4"
+    return Path(os.path.expanduser(s))
+
+
+def do_import(job: Job, src: Path):
+    """Copy a local video into data/downloads so the studio never touches the original."""
+    job.stage = "Checking the file"
+    info = probe(src)
+    if not info.get("width") or not info.get("duration"):
+        raise RuntimeError("That file has no readable video.")
+    base = slug(src.stem, "video")
+    dst, n = DOWNLOADS / f"{base}.mp4", 2
+    while dst.exists():
+        dst, n = DOWNLOADS / f"{base}-{n}.mp4", n + 1
+    job.title = src.name
+    job.stage = "Copying into the studio"
+    total = src.stat().st_size or 1
+    tmp = dst.with_name(dst.name + ".part")
+    done = 0
+    try:
+        with open(src, "rb") as fi, open(tmp, "wb") as fo:
+            while chunk := fi.read(8 << 20):
+                if job.cancelled:
+                    raise Cancelled()
+                fo.write(chunk)
+                done += len(chunk)
+                job.progress = done / total
+        tmp.rename(dst)
+    finally:
+        tmp.unlink(missing_ok=True)
+    job.result = dict(source=dst.name)
+
+
 def remove_source(src: Path) -> None:
     """Delete a downloaded original plus everything the studio derived from it."""
     stem = src.stem
@@ -591,6 +636,18 @@ class Handler(BaseHTTPRequestHandler):
             if active("download"):
                 raise BadRequest("A download is already running.")
             job = start_job(Job("download", url), do_download, url, start, end)
+            return self.send_json(job.to_dict())
+        if path == "/api/import":
+            src = clean_local_path(b.get("path"))
+            if not src.is_absolute():
+                raise BadRequest("Use the full path, e.g. /Users/you/Movies/clip.mp4")
+            if not src.is_file():
+                raise BadRequest(f"No file at {src}")
+            if src.suffix.lower() not in VIDEO_EXTS:
+                raise BadRequest("Use an .mp4, .m4v or .mov file.")
+            if active("import"):
+                raise BadRequest("A file is already being imported.")
+            job = start_job(Job("import", src.name), do_import, src)
             return self.send_json(job.to_dict())
         if path == "/api/preview":
             src = safe_path(DOWNLOADS, str(b.get("source") or ""))

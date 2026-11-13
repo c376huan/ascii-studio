@@ -7,6 +7,7 @@ Internal tool: turn a YouTube clip into a colored ASCII-art video.
 ```
 
 1. **Get a video**: paste a YouTube link (optionally only download part of it).
+   Or paste the path of a video on this Mac (.mp4, .m4v, .mov). It is copied in, so the original is never changed or deleted.
 2. **Cut the clip**: drag the start/end handles, step frames, loop, zoom.
    Keys: `Space` play, `I`/`O` start/end, `←`/`→` frame (`Shift` = 1 s), `L` loop, `Z` zoom, `P` preview.
 3. **Look**: sliders for columns, color, outlines, glow, sparkles, fades, with single-frame ASCII previews.
