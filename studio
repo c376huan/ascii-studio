@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# ASCII Studio: paste a YouTube link, trim it, tune the look, render.
+#   ./studio [--port 8765] [--no-open]
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PY="$HERE/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+  echo "setting up Python environment (one time)..." >&2
+  python3 -m venv "$HERE/.venv"
+  "$HERE/.venv/bin/pip" install -q -r "$HERE/engine/requirements.txt"
+fi
+command -v ffmpeg >/dev/null || { echo "ffmpeg not found (brew install ffmpeg)" >&2; exit 1; }
+command -v yt-dlp >/dev/null || echo "note: yt-dlp not found, downloads won't work (brew install yt-dlp)" >&2
+cd "$HERE"
+exec "$PY" "$HERE/server.py" "$@"

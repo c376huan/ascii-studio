@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ASCII Studio</title>
+  <link rel="stylesheet" href="/static/studio.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">#@</span> ASCII Studio</div>
+    <div class="top-status" id="top-status" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <!-- 1. Source -->
+    <section class="card" id="source-card">
+      <h2><span class="step">1</span> Get a video</h2>
+      <form id="dl-form" class="dl-row" autocomplete="off">
+        <input id="url" type="url" placeholder="Paste a YouTube link" required aria-label="YouTube link">
+        <button class="btn primary" type="submit" id="dl-btn">Download</button>
+      </form>
+      <details class="part">
+        <summary>Only download part of a long video</summary>
+        <div class="part-row">
+          <label>From <input id="dl-start" class="time-input" placeholder="0:00"></label>
+          <label>To <input id="dl-end" class="time-input" placeholder="end"></label>
+          <span class="muted">Trim precisely in the next step. This just saves download time.</span>
+        </div>
+      </details>
+      <div class="job" id="dl-job" hidden>
+        <div class="job-head"><span class="job-stage"></span><button class="link" data-cancel>Cancel</button></div>
+        <div class="bar"><i></i></div>
+        <div class="job-error" hidden></div>
+      </div>
+      <div class="open-row">
+        <label for="source-select">Or open a video you already downloaded</label>
+        <select id="source-select"><option value="">-</option></select>
+      </div>
+      <p class="note">Only use videos you own, that are licensed for reuse, or that you have permission to use.</p>
+    </section>
+
+    <!-- 2 + 3. Editor -->
+    <section id="editor" hidden>
+      <div class="editor-grid">
+        <div class="card viewer-card">
+          <div class="viewer-head">
+            <h2><span class="step">2</span> Cut the clip</h2>
+            <div class="seg" role="tablist" aria-label="View">
+              <button role="tab" aria-selected="true" data-view="video">Original</button>
+              <button role="tab" aria-selected="false" data-view="ascii">ASCII preview</button>
+            </div>
+          </div>
+          <div class="viewer" id="viewer">
+            <video id="player" playsinline preload="auto"></video>
+            <div class="ascii-pane" id="ascii-pane" hidden>
+              <img id="preview-img" alt="ASCII preview of the current frame">
+              <div class="ascii-empty" id="ascii-empty">Press <kbd>P</kbd> or “Preview frame” to see this frame as ASCII.</div>
+              <div class="ascii-badge" id="ascii-badge" hidden></div>
+            </div>
+          </div>
+
+          <div class="transport">
+            <button class="icon-btn" id="play-btn" aria-label="Play">▶</button>
+            <span class="clock"><b id="t-now">0:00.00</b> <span class="muted">/ <span id="t-dur">0:00.00</span></span></span>
+            <div class="spacer"></div>
+            <button class="btn" id="step-back" title="Back one frame (←)">◀︎ 1f</button>
+            <button class="btn" id="step-fwd" title="Forward one frame (→)">1f ▶︎</button>
+            <button class="btn" id="set-in" title="Set start at the playhead (I)">[ Set start</button>
+            <button class="btn" id="set-out" title="Set end at the playhead (O)">Set end ]</button>
+            <button class="btn" id="play-clip" title="Play just the clip, looping (L)" aria-pressed="false">↻ Loop clip</button>
+          </div>
+
+          <div class="timeline-wrap">
+            <div class="timeline" id="timeline" aria-label="Timeline">
+              <div class="strip" id="strip"></div>
+              <div class="shade" id="shade-l"></div>
+              <div class="shade" id="shade-r"></div>
+              <div class="sel" id="sel">
+                <div class="handle in" id="h-in" role="slider" tabindex="0" aria-label="Clip start"></div>
+                <div class="handle out" id="h-out" role="slider" tabindex="0" aria-label="Clip end"></div>
+              </div>
+              <div class="playhead" id="playhead"></div>
+            </div>
+            <div class="ruler" id="ruler"></div>
+          </div>
+
+          <div class="clip-row">
+            <label>Start <input id="in-input" class="time-input"></label>
+            <label>End <input id="out-input" class="time-input"></label>
+            <span class="clip-len">Clip <b id="clip-len">0.00 s</b></span>
+            <div class="spacer"></div>
+            <button class="btn" id="zoom-btn" aria-pressed="false" title="Zoom the timeline around the clip (Z)">⤢ Zoom to clip</button>
+          </div>
+          <p class="hint muted">
+            Drag the pink handles or the clip itself. Click or drag the strip to scrub.
+            Keys: <kbd>Space</kbd> play, <kbd>I</kbd>/<kbd>O</kbd> start/end, <kbd>←</kbd><kbd>→</kbd> frame
+            (<kbd>Shift</kbd> = 1 s), <kbd>L</kbd> loop, <kbd>Z</kbd> zoom, <kbd>P</kbd> preview.
+          </p>
+        </div>
+
+        <aside class="card look-card">
+          <h2><span class="step">3</span> Look</h2>
+          <div id="look-controls" class="look-controls"></div>
+          <div class="look-actions">
+            <button class="btn primary" id="preview-btn">Preview frame</button>
+            <label class="check"><input type="checkbox" id="auto-preview" checked> Auto-update</label>
+            <button class="link" id="reset-look">Reset</button>
+          </div>
+          <div class="preview-err" id="preview-err" hidden></div>
+        </aside>
+      </div>
+
+      <!-- 4. Render -->
+      <section class="card render-card">
+        <h2><span class="step">4</span> Render</h2>
+        <div class="render-grid">
+          <label class="field">Name
+            <input id="render-name" placeholder="e.g. tulip" maxlength="60">
+          </label>
+          <fieldset class="field">
+            <legend>Versions</legend>
+            <label class="check"><input type="checkbox" name="fmt" value="1080p" checked> 1080p</label>
+            <label class="check"><input type="checkbox" name="fmt" value="4k"> 4K</label>
+            <label class="check"><input type="checkbox" name="fmt" value="portrait"> Phone cut</label>
+          </fieldset>
+          <fieldset class="field">
+            <legend>Quality</legend>
+            <label class="check"><input type="radio" name="quality" value="final" checked> Final</label>
+            <label class="check"><input type="radio" name="quality" value="draft"> Quick draft</label>
+          </fieldset>
+          <label class="check publish" id="publish-row" hidden>
+            <input type="checkbox" id="publish">
+            <span>Add to the website and make it the homepage video<br>
+              <span class="muted" id="publish-note">Saves to assets/video/ and updates index.html</span></span>
+          </label>
+          <label class="check publish">
+            <input type="checkbox" id="delete-source" checked>
+            <span>Delete the downloaded original when done<br>
+              <span class="muted">Only the ASCII video is kept</span></span>
+          </label>
+          <button class="btn primary big" id="render-btn">Render clip</button>
+        </div>
+        <div class="job" id="render-job" hidden>
+          <div class="job-head"><span class="job-stage"></span><span class="job-pct muted"></span><button class="link" data-cancel>Cancel</button></div>
+          <div class="bar"><i></i></div>
+          <div class="job-error" hidden></div>
+          <details class="log"><summary>Details</summary><pre></pre></details>
+        </div>
+        <div class="result" id="result" hidden></div>
+      </section>
+    </section>
+
+    <!-- Renders -->
+    <section class="card" id="renders-card" hidden>
+      <h2>Your renders</h2>
+      <div class="renders" id="renders"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/static/studio.js"></script>
+</body>
+</html>
