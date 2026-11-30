@@ -298,9 +298,10 @@ def do_download(job: Job, url: str, start: float | None, end: float | None):
         raise RuntimeError((r.stderr.strip().splitlines() or ["couldn't read that video"])[-1])
     title = (r.stdout.strip().splitlines() or ["video"])[0]
     job.title = title
-    name = yt2mp4.slug(title)
-    if start is not None or end is not None:
-        name += f"-{int(start or 0)}s-{'end' if end is None else str(int(end)) + 's'}"
+    # The downloader slugs the name again and caps it at 60 characters, so build the
+    # suffix first and leave room for it; otherwise a long title loses the "-0s-8s".
+    suffix = f"-{int(start or 0)}s-{'end' if end is None else str(int(end)) + 's'}" if (start is not None or end is not None) else ""
+    name = yt2mp4.slug(title)[:60 - len(suffix)].rstrip("-") + suffix
     cmd = [PY, str(YT2MP4), url, "--name", name]
     if start is not None:
         cmd += ["--start", str(start)]

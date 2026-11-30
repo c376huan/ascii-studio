@@ -1,10 +1,23 @@
 # ASCII Studio
 
-Internal tool: turn a YouTube clip into a colored ASCII-art video.
+Turn a YouTube clip, or any video file, into a coloured ASCII-art video, from a
+small local web page: download, trim, tune the look with frame previews, render.
+
+## Setup
+
+Needs Python 3.10+, `ffmpeg` and `yt-dlp`. On a Mac: `brew install ffmpeg yt-dlp`.
+On Linux, install the same three from your package manager. Then:
 
 ```
-./studio          # opens http://127.0.0.1:8765
+git clone https://github.com/c376huan/ascii-studio.git
+cd ascii-studio
+./studio          # first run sets up .venv, then opens http://127.0.0.1:8765
 ```
+
+Everything runs on your machine. The server only listens on 127.0.0.1, no
+account or API key is needed, and nothing is uploaded anywhere.
+
+## Using it
 
 1. **Get a video**: paste a YouTube link (optionally only download part of it).
    Or paste the path of a video on this Mac (.mp4, .m4v, .mov). It is copied in, so the original is never changed or deleted.
@@ -14,10 +27,8 @@ Internal tool: turn a YouTube clip into a colored ASCII-art video.
 4. **Render**: 1080p / 4K / phone cut, final or quick draft.
    By default the downloaded original is deleted after a successful render, so only the ASCII video is kept.
 
-Needs `ffmpeg` and `yt-dlp` (`brew install ffmpeg yt-dlp`). The first run creates `.venv/` with numpy and Pillow.
-The server only listens on 127.0.0.1.
-
 Only use videos you own, that are licensed for reuse, or that you have permission to use.
+Rendered videos land in `data/renders/`; the page lists them with a download link.
 
 ## Layout
 
